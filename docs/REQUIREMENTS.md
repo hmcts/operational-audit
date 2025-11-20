@@ -17,6 +17,23 @@ The implementation will be delivered as a Java JAR targeting the SpringBoot fram
 | **Configurability**         | Each microservice selects **one active sink** (e.g., ARTEMIS or HTTP or SysOut) via configuration.                  |
 | **Cloud-ready scalability** | Stateless microservices + horizontally scalable ETL dispatcher running in Azure App Service or AKS.                 |
 
+These objectives remain unchanged under the controller-level auditing model, as only the selection of audit payloads moves to the controller while the auditing framework continues to provide all delivery, persistence, and operational guarantees.
+
+## Why Controller-Level Auditing (Design Change from Global Filter)
+
+The previous auditing approach relied on a global HTTP filter to capture all inbound requests and outbound responses. While technically simple, this pattern introduced several issues:
+
+- **Over-collection of data** — The global filter could not differentiate between safe metadata and content that should not enter an audit system, increasing the risk of capturing sensitive or irrelevant payload fields.
+- **No domain context** — Only the controller layer has enough understanding of business rules to determine what constitutes an auditable event.
+- **Lack of accountability** — When auditing is automatic and invisible, teams are not required to consciously decide what data they are emitting, which weakens compliance oversight and data‑minimisation practices.
+
+To address these issues, the solution now moves auditing responsibility to the **controller level**, where service teams can explicitly select and structure audit payloads:
+
+- **Explicit decision-making** — Teams decide what is appropriate to audit for each endpoint, ensuring the captured data is minimal, relevant, and compliant.
+- **Clear ownership** — Accountability sits with the team that owns the business logic and understands the domain.
+- **Platform guarantees retained** — The auditing framework still provides durable persistence, guaranteed delivery, retries, correlation IDs, and asynchronous dispatch; only the *payload selection* is delegated to controllers.
+
+This change preserves the reliability of the auditing infrastructure while preventing inappropriate data capture and aligning with HMCTS expectations for responsible data handling.
 
 ## High-Level sequence diagram
 
